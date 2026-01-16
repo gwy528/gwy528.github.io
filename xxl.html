@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流量套餐消消乐</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            padding: 20px;
+        }
+        .game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .game-title {
+            font-size: 3rem;
+            background: linear-gradient(to right, #ff7e5f, #feb47b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .game-stats {
+            display: flex;
+            gap: 30px;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+        .stat {
+            background: rgba(0,0,0,0.5);
+            padding: 8px 20px;
+            border-radius: 20px;
+        }
+        .game-container {
+            background: rgba(0,0,0,0.7);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, 100px);
+            gap: 10px;
+        }
+        .card {
+            width: 100px;
+            height: 100px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+        .card.economic { background: linear-gradient(45deg, #00b4d8, #90e0ef); color: #03045e; }
+        .card.travel { background: linear-gradient(45deg, #4cc9f0, #4361ee); color: white; }
+        .card.unlimited { background: linear-gradient(45deg, #7209b7, #560bad); color: white; }
+        .card.campus { background: linear-gradient(45deg, #38b000, #70e000); color: #003300; }
+        .service-panel {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 20px;
+            border-radius: 20px;
+            width: 700px;
+        }
+        .service-title {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #feb47b;
+        }
+        .service-chat {
+            height: 150px;
+            background: #111;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+            overflow-y: auto;
+        }
+        .service-input {
+            display: flex;
+            gap: 10px;
+        }
+        #serviceInput {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            background: #333;
+            color: white;
+            font-size: 1rem;
+        }
+        #sendServiceBtn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            background: #ff7e5f;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .control-btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            border-radius: 20px;
+            border: none;
+            background: linear-gradient(to right, #ff7e5f, #feb47b);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 999;
+        }
+        .popup-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #ff7e5f;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-header">
+        <h1 class="game-title">流量套餐消消乐</h1>
+        <div class="game-stats">
+            <div class="stat">分数: <span id="score">0</span></div>
+            <div class="stat">消除数: <span id="matches">0</span></div>
+            <div class="stat">剩余卡片: <span id="remaining">36</span></div>
+        </div>
+        <button class="control-btn" id="restartBtn">重新开始游戏</button>
+    </div>
+
+    <div class="game-container">
+        <div class="grid" id="gameGrid"></div>
+    </div>
+
+    <div class="service-panel">
+        <h2 class="service-title">📞 流量套餐智能咨询</h2>
+        <div class="service-chat" id="serviceChat"></div>
+        <div class="service-input">
+            <input type="text" id="serviceInput" placeholder="输入问题（如：校园套餐多少钱？）">
+            <button id="sendServiceBtn">发送</button>
+        </div>
+    </div>
+
+    <div class="popup" id="gameOverPopup">
+        <h2 class="popup-title">游戏结束！</h2>
+        <p>最终分数: <span id="finalScore">0</span></p>
+        <p>总消除数: <span id="finalMatches">0</span></p>
+        <button class="control-btn" id="popupRestartBtn" style="margin-top: 20px;">再来一局</button>
+    </div>
+
+    <script>
+        // 游戏配置
+        const cardTypes = [
+            { type: 'economic', name: '经济套餐', desc: '10G/50元，无限制', color: '#00b4d8' },
+            { type: 'travel', name: '畅游套餐', desc: '100G/180元，无限制', color: '#4361ee' },
+            { type: 'unlimited', name: '无限套餐', desc: '1000G/300元，无限制', color: '#7209b7' },
+            { type: 'campus', name: '校园套餐', desc: '200G/150元，在校生', color: '#38b000' }
+        ];
+        let grid = [];
+        let selectedCards = [];
+        let score = 0;
+        let matches = 0;
+        let remainingCards = 36;
+
+        // DOM元素
+        const gameGrid = document.getElementById('gameGrid');
+        const scoreElement = document.getElementById('score');
+        const matchesElement = document.getElementById('matches');
+        const remainingElement = document.getElementById('remaining');
+        const restartBtn = document.getElementById('restartBtn');
+        const gameOverPopup = document.getElementById('gameOverPopup');
+        const finalScoreElement = document.getElementById('finalScore');
+        const finalMatchesElement = document.getElementById('finalMatches');
+        const popupRestartBtn = document.getElementById('popupRestartBtn');
+        const serviceChat = document.getElementById('serviceChat');
+        const serviceInput = document.getElementById('serviceInput');
+        const sendServiceBtn = document.getElementById('sendServiceBtn');
+
+        // 初始化游戏网格
+        function initGrid() {
+            // 生成36张卡片（每种类型9张）
+            let cardPool = [];
+            cardTypes.forEach(type => {
+                for (let i = 0; i < 9; i++) {
+                    cardPool.push({ ...type });
+                }
+            });
+            // 洗牌
+            cardPool = cardPool.sort(() => Math.random() - 0.5);
+            // 填充网格
+            grid = [];
+            gameGrid.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                grid[i] = [];
+                for (let j = 0; j < 6; j++) {
+                    const card = cardPool[i * 6 + j];
+                    grid[i][j] = { ...card, matched: false };
+                    const cardElement = document.createElement('div');
+                    cardElement.className = `card ${card.type}`;
+                    cardElement.innerHTML = `${card.name}<br>${card.desc.split('，')[0]}`;
+                    cardElement.dataset.row = i;
+                    cardElement.dataset.col = j;
+                    cardElement.addEventListener('click', () => selectCard(i, j));
+                    gameGrid.appendChild(cardElement);
+                }
+            }
+            // 重置统计
+            score = 0;
+            matches = 0;
+            remainingCards = 36;
+            updateStats();
+            gameOverPopup.style.display = 'none';
+        }
+
+        // 选择卡片
+        function selectCard(row, col) {
+            const card = grid[row][col];
+            // 跳过已匹配或已选中的卡片
+            if (card.matched || selectedCards.some(c => c.row === row && c.col === col)) return;
+            // 选中卡片
+            const cardElement = document.querySelector(`.card[data-row="${row}"][data-col="${col}"]`);
+            cardElement.style.border = '3px solid white';
+            selectedCards.push({ row, col, card });
+            // 选中两张卡片时检查匹配
+            if (selectedCards.length === 2) {
+                const [card1, card2] = selectedCards;
+                if (card1.card.type === card2.card.type) {
+                    // 匹配成功
+                    grid[card1.row][card1.col].matched = true;
+                    grid[card2.row][card2.col].matched = true;
+                    // 加分
+                    score += 100;
+                    matches += 1;
+                    remainingCards -= 2;
+                    updateStats();
+                    // 显示套餐详情（客服提示）
+                    addServiceMessage(`🎉 消除成功！${card1.card.name}：${card1.card.desc}`, 'system');
+                    // 移除选中状态
+                    selectedCards.forEach(c => {
+                        const el = document.querySelector(`.card[data-row="${c.row}"][data-col="${c.col}"]`);
+                        el.style.opacity = '0.5';
+                        el.style.cursor = 'default';
+                    });
+                } else {
+                    // 匹配失败
+                    setTimeout(() => {
+                        selectedCards.forEach(c => {
+                            const el = document.querySelector(`.card[data-row="${c.row}"][data-col="${c.col}"]`);
+                            el.style.border = 'none';
+                        });
+                    }, 500);
+                }
+                // 清空选中
+                setTimeout(() => {
+                    selectedCards = [];
+                    // 检查游戏结束
+                    if (remainingCards === 0) {
+                        gameOver();
+                    }
+                }, 500);
+            }
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            scoreElement.textContent = score;
+            matchesElement.textContent = matches;
+            remainingElement.textContent = remainingCards;
+        }
+
+        // 游戏结束
+        function gameOver() {
+            finalScoreElement.textContent = score;
+            finalMatchesElement.textContent = matches;
+            gameOverPopup.style.display = 'block';
+        }
+
+        // 智能客服逻辑
+        function getPackageAnswer(question) {
+            const q = question.toLowerCase().trim();
+            for (const type of cardTypes) {
+                if (q.includes(type.name.toLowerCase()) || q.includes(type.type)) {
+                    return `【解答】${type.name}：${type.desc}`;
+                }
+            }
+            if (q.includes('校园') || q.includes('在校生')) {
+                return `【解答】适合在校生的套餐：校园套餐（200G/150元）`;
+            }
+            if (q.includes('流量') || q.includes('多少钱')) {
+                let ans = '【解答】所有套餐：';
+                cardTypes.forEach(type => ans += `${type.name}（${type.desc}）；`);
+                return ans.slice(0, -1);
+            }
+            return '【提示】暂未查询到相关套餐，请输入套餐名称或“流量”“价格”等关键词~';
+        }
+
+        // 添加客服消息
+        function addServiceMessage(text, type) {
+            const msg = document.createElement('div');
+            if (type === 'user') {
+                msg.style.color = '#4cc9f0';
+                msg.innerHTML = `<strong>你：</strong>${text}`;
+            } else if (type === 'system') {
+                msg.style.color = '#feb47b';
+                msg.innerHTML = `<strong>系统：</strong>${text}`;
+            } else {
+                msg.style.color = '#ff7e5f';
+                msg.innerHTML = `<strong>客服：</strong>${text}`;
+            }
+            serviceChat.appendChild(msg);
+            serviceChat.scrollTop = serviceChat.scrollHeight;
+        }
+
+        // 发送客服消息
+        sendServiceBtn.addEventListener('click', () => {
+            const q = serviceInput.value.trim();
+            if (!q) return;
+            addServiceMessage(q, 'user');
+            const ans = getPackageAnswer(q);
+            setTimeout(() => addServiceMessage(ans, 'service'), 500);
+            serviceInput.value = '';
+        });
+
+        // 回车发送客服消息
+        serviceInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendServiceBtn.click();
+        });
+
+        // 重启游戏
+        restartBtn.addEventListener('click', initGrid);
+        popupRestartBtn.addEventListener('click', initGrid);
+
+        // 初始化游戏
+        initGrid();
+    </script>
+</body>
+</html>
